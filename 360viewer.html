@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>360° Ürün Viewer</title>
+<style>
+body { margin:0; display:flex; justify-content:center; align-items:center; background:rgba(0,0,0,0.85); height:100vh; }
+#viewer360Content {
+    position:relative;
+    width:80%;
+    max-width:700px;
+    aspect-ratio:1/1;
+    background:#fff;
+    border-radius:12px;
+    overflow:hidden;
+}
+#closeBtn {
+    position:absolute;
+    top:10px;
+    right:15px;
+    font-size:28px;
+    cursor:pointer;
+    z-index:10;
+}
+#product360 { width:100%; height:100%; object-fit:contain; user-select:none; }
+</style>
+</head>
+<body>
+<div id="viewer360Content">
+    <div id="closeBtn">✕</div>
+    <img id="product360" src="">
+</div>
+
+<script>
+const images = [
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_01.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_02.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_03.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_04.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_05.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_06.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_07.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_08.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_09.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_10.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_11.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_12.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_13.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_14.jpg",
+"https://res.cloudinary.com/dhlrszakt/image/upload/v1774359440/urun_15.jpg"
+];
+
+let currentIndex = 0;
+const totalImages = images.length;
+let autoRotateInterval;
+let direction = 1;
+let autoRotatePaused = false;
+let isDragging = false;
+let startX = 0;
+const mouseThreshold = 20;
+
+const imgEl = document.getElementById("product360");
+imgEl.src = images[0];
+
+// Preload
+images.forEach(src=> { const img = new Image(); img.src = src; });
+
+// Auto loop
+function startAutoRotate() {
+    stopAutoRotate();
+    autoRotateInterval = setInterval(()=>{
+        if(autoRotatePaused) return;
+        currentIndex += direction;
+        if(currentIndex >= totalImages-1) direction = -1;
+        if(currentIndex <= 0) direction = 1;
+        imgEl.src = images[currentIndex];
+    }, 200);
+}
+function stopAutoRotate() { clearInterval(autoRotateInterval); }
+startAutoRotate();
+
+// Mouse
+imgEl.addEventListener("mousedown", e=> { isDragging=true; startX=e.clientX; autoRotatePaused=true; });
+document.addEventListener("mouseup", ()=> { isDragging=false; autoRotatePaused=false; });
+document.addEventListener("mousemove", e=> {
+    if(!isDragging) return;
+    const diff = e.clientX-startX;
+    if(Math.abs(diff)>mouseThreshold){
+        if(diff>0) currentIndex=(currentIndex-1+totalImages)%totalImages; // sağa -> geri
+        else currentIndex=(currentIndex+1)%totalImages; // sola -> ileri
+        imgEl.src = images[currentIndex];
+        startX = e.clientX;
+    }
+});
+
+// Touch
+imgEl.addEventListener("touchstart", e=> { startX=e.touches[0].clientX; autoRotatePaused=true; });
+imgEl.addEventListener("touchmove", e=>{
+    const diff=e.touches[0].clientX-startX;
+    if(Math.abs(diff)>mouseThreshold){
+        if(diff>0) currentIndex=(currentIndex-1+totalImages)%totalImages;
+        else currentIndex=(currentIndex+1)%totalImages;
+        imgEl.src = images[currentIndex];
+        startX=e.touches[0].clientX;
+    }
+});
+imgEl.addEventListener("touchend", ()=>{ autoRotatePaused=false; });
+
+// Close
+document.getElementById("closeBtn").addEventListener("click", ()=>{ window.parent.postMessage('close360','*'); });
+</script>
+</body>
+</html>
